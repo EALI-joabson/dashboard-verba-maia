@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Gestão Estratégica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .card { background: white; border-radius: 20px; box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05); border: 1px solid #f1f5f9; }
+        .tab-active-maia { border-bottom: 4px solid #10b981; color: #10b981; font-weight: 800; }
+        .tab-active-lider { border-bottom: 4px solid #3b82f6; color: #3b82f6; font-weight: 800; }
+        .search-focus:focus { border-color: #cbd5e1; ring: 0; outline: none; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+    <div class="max-w-6xl mx-auto">
+        
+        <!-- HEADER -->
+        <div class="mb-10">
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Dashboard de Planejamento</h1>
+            <p class="text-slate-500 font-semibold mt-1">Gestão Estratégica</p>
+        </div>
+
+        <!-- KPIs TOP -->
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+            <div class="card p-5 bg-slate-900 text-white">
+                <p class="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-1">Investimento</p>
+                <p class="text-xl font-black">R$ 35.000,00</p>
+            </div>
+            <div class="card p-5">
+                <p class="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-1">Usado em Campanhas</p>
+                <p class="text-xl font-black text-slate-800">R$ 34,230.00</p>
+            </div>
+            <div class="card p-5 border-l-4 border-l-green-500">
+                <p class="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-1">Lojas MAIA</p>
+                <p class="text-xl font-black text-green-600">R$ 21,630.00</p>
+            </div>
+            <div class="card p-5 border-l-4 border-l-blue-500">
+                <p class="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-1">Líder Colchões</p>
+                <p class="text-xl font-black text-blue-600">R$ 12,600.00</p>
+            </div>
+            <div class="card p-5 bg-blue-50 text-blue-700 border-blue-100">
+                <p class="text-[10px] uppercase font-bold tracking-widest mb-1 opacity-70">Valor Restante</p>
+                <p class="text-xl font-black">R$ 770.00</p>
+            </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <div class="card p-8">
+                <h3 class="text-slate-400 text-[11px] uppercase font-black mb-8 tracking-tighter">Divisão de Verba (%)</h3>
+                <div class="h-72"><canvas id="shareChart"></canvas></div>
+            </div>
+            <div class="card p-8 text-slate-800">
+                <h3 class="text-slate-400 text-[11px] uppercase font-black mb-8 tracking-tighter">Verba por Objetivo (Total)</h3>
+                <div class="h-72"><canvas id="objChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card overflow-hidden">
+            <div class="flex border-b bg-slate-50/50">
+                <button onclick="changeTab('maia')" id="btnMaia" class="flex-1 py-5 text-xs font-black uppercase tracking-widest transition-all tab-active-maia">Lojas MAIA</button>
+                <button onclick="changeTab('lider')" id="btnLider" class="flex-1 py-5 text-xs font-black uppercase tracking-widest transition-all text-slate-400 border-b-4 border-transparent">Líder Colchões</button>
+            </div>
+            
+            <div class="p-8">
+                <div class="mb-6">
+                    <input type="text" id="searchInput" onkeyup="doSearch()" placeholder="Pesquisar campanha ou conversão..." 
+                               class="w-full bg-slate-50 border border-slate-200 rounded-xl px-5 py-3 text-sm search-focus transition-all">
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left" id="dataTable">
+                        <thead>
+                            <tr class="text-[10px] uppercase font-black text-slate-400 border-b border-slate-100">
+                                <th class="pb-5 px-2">Campanha</th>
+                                <th class="pb-5 px-2">Objetivo</th>
+                                <th class="pb-5 px-2">Conversão</th>
+                                <th class="pb-5 px-2 text-right">Investimento</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const maia = [{"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ A ] [ TR\u00c1FEGO ] [ ETAPA 1 ] - MAIA - Ganho de Seguidores", "OBJETIVO DA CAMPANHA": "TR\u00c1FEGO", "CONVERS\u00c3O": "SEGUIDORES", "INVESTIMENTO MENSAL": "R$ 3.000,00", "VAL": 3000}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ A ] [ TR\u00c1FEGO ] [ ETAPA 2 ] - MAIA - RMKT - Ganho de Seguidores", "OBJETIVO DA CAMPANHA": "TR\u00c1FEGO", "CONVERS\u00c3O": "SEGUIDORES", "INVESTIMENTO MENSAL": "R$ 1.800,00", "VAL": 1800}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ A ] [ RECONHECIMENTO ] - OFERTAS DO M\u00caS", "OBJETIVO DA CAMPANHA": "RECONHECIMENTO", "CONVERS\u00c3O": "ALCANCE", "INVESTIMENTO MENSAL": "R$ 80,00", "VAL": 80}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ A ] [ V\u00cdDEOVIEW ] - OFERTAS DO M\u00caS", "OBJETIVO DA CAMPANHA": "ENGAJAMENTO", "CONVERS\u00c3O": "V\u00cdDEOVIEW", "INVESTIMENTO MENSAL": "R$ 160,00", "VAL": 160}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ LEADS ] - LP MAIA - GRUPO EXCLUSIVO", "OBJETIVO DA CAMPANHA": "LEADS", "CONVERS\u00c3O": "LEAD", "INVESTIMENTO MENSAL": "R$ 1.050,00", "VAL": 1050}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ ENGAJAMENTO ] - [ MENSAGEM ] - MAIA - Todas as Lojas", "OBJETIVO DA CAMPANHA": "MENSAGEM", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 7.200,00", "VAL": 7200}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ LEADS ] - [ MAIA ] [ WHATSAPP ] - ENCARTE DO M\u00caS", "OBJETIVO DA CAMPANHA": "LEADS", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 1.910,00", "VAL": 1910}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ LEADS ] - [ MAIA ] [ WHATSAPP ] - POSTS IG - ENCARTE DO M\u00caS", "OBJETIVO DA CAMPANHA": "LEADS", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 1.500,00", "VAL": 1500}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ ENGAJAMENTO ] - [ MAIA ] [ WHATSAPP ] - LINK AFL", "OBJETIVO DA CAMPANHA": "ENGAJAMENTO", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 1.500,00", "VAL": 1500}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ LEADS ] - [ MAIA ] [ WHATSAPP ] - GRUPOS DE INTERESSES", "OBJETIVO DA CAMPANHA": "LEADS", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 1.500,00", "VAL": 1500}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ LEADS ] - [ MAIA ] [ WHATSAPP ] - QUARTA MALUCA | OP FECHA M\u00caS", "OBJETIVO DA CAMPANHA": "LEADS", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 1.930,00", "VAL": 1930}];
+        const lider = [{"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ A ] [ TR\u00c1FEGO ] [ ETAPA 1 ] - L\u00cdDER - Ganho de Seguidores", "OBJETIVO DA CAMPANHA": "TR\u00c1FEGO", "CONVERS\u00c3O": "SEGUIDORES", "INVESTIMENTO MENSAL": "R$ 2.250,00", "VAL": 2250}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ A ] [ TR\u00c1FEGO ] [ ETAPA 2 ] - L\u00cdDER - RMKT - Ganho de Seguidores", "OBJETIVO DA CAMPANHA": "TR\u00c1FEGO", "CONVERS\u00c3O": "SEGUIDORES", "INVESTIMENTO MENSAL": "R$ 1.650,00", "VAL": 1650}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ ENGAJAMENTO ] - [ MENSAGEM ] - L\u00cdDER COLCH\u00d5ES", "OBJETIVO DA CAMPANHA": "MENSAGEM", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 5.400,00", "VAL": 5400}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ ENGAJAMENTO ] - [ MENSAGEM ] [ DIRECT ] - L\u00cdDER", "OBJETIVO DA CAMPANHA": "MENSAGEM", "CONVERS\u00c3O": "DIRECT", "INVESTIMENTO MENSAL": "R$ 1.200,00", "VAL": 1200}, {"NOMENCLATURA DA CAMPANHA": "[ EALI ] [ B ] [ LEADS ] - [ L\u00cdDER COLCH\u00d5ES ] [ WHATSAPP ]", "OBJETIVO DA CAMPANHA": "MENSAGEM", "CONVERS\u00c3O": "WHATSAPP", "INVESTIMENTO MENSAL": "R$ 2.100,00", "VAL": 2100}];
+        
+        function changeTab(type) {
+            const bM = document.getElementById('btnMaia');
+            const bL = document.getElementById('btnLider');
+            if(type === 'maia') {
+                bM.className = "flex-1 py-5 text-xs font-black uppercase tracking-widest transition-all tab-active-maia";
+                bL.className = "flex-1 py-5 text-xs font-black uppercase tracking-widest transition-all text-slate-400 border-b-4 border-transparent";
+                updateTable(maia, '#10b981');
+            } else {
+                bL.className = "flex-1 py-5 text-xs font-black uppercase tracking-widest transition-all tab-active-lider";
+                bM.className = "flex-1 py-5 text-xs font-black uppercase tracking-widest transition-all text-slate-400 border-b-4 border-transparent";
+                updateTable(lider, '#3b82f6');
+            }
+        }
+
+        function updateTable(data, color) {
+            const body = document.getElementById('tableBody');
+            body.innerHTML = '';
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-50 hover:bg-slate-50/50 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-5 px-2 font-bold text-slate-800 text-[11px] leading-relaxed max-w-sm">${row['NOMENCLATURA DA CAMPANHA']}</td>
+                    <td class="py-5 px-2"><span class="bg-slate-100 text-slate-500 px-2 py-1 rounded text-[9px] font-black">${row['OBJETIVO DA CAMPANHA']}</span></td>
+                    <td class="py-5 px-2 text-slate-400 text-xs">${row['CONVERSÃO']}</td>
+                    <td class="py-5 px-2 text-right font-black text-sm" style="color: ${color}">${row['INVESTIMENTO MENSAL']}</td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        function doSearch() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.getElementById('tableBody').getElementsByTagName('tr');
+            for (let r of rows) { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; }
+        }
+
+        // CHART SHARE (DOUGHNUT)
+        new Chart(document.getElementById('shareChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Lojas MAIA', 'Líder Colchões'],
+                datasets: [{
+                    data: [21630.0, 12600],
+                    backgroundColor: ['#10b981', '#3b82f6'],
+                    borderWidth: 8,
+                    borderColor: '#ffffff',
+                    hoverOffset: 15
+                }]
+            },
+            options: { 
+                maintainAspectRatio: false, 
+                cutout: '60%',
+                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 30, font: { size: 12, weight: 'bold' } } } }
+            }
+        });
+
+        // CHART OBJETIVOS (BARRA)
+        new Chart(document.getElementById('objChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Vendas/Mensagens', 'Tráfego', 'Leads', 'Reconhecimento'],
+                datasets: [{
+                    data: [21300, 8700, 4200, 240],
+                    backgroundColor: '#1e293b',
+                    borderRadius: 10,
+                    barThickness: 50
+                }]
+            },
+            options: { 
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { 
+                    x: { grid: { display: false }, ticks: { font: { weight: 'bold', size: 11 } } },
+                    y: { 
+                        beginAtZero: true,
+                        grid: { color: '#f1f5f9' },
+                        ticks: { callback: value => 'R$ ' + value.toLocaleString(), font: { size: 10 } }
+                    }
+                } 
+            }
+        });
+
+        changeTab('maia');
+    </script>
+</body>
+</html>
